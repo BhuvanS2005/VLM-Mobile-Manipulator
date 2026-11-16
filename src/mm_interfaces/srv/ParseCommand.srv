@@ -1,0 +1,7 @@
+string text
+---
+bool ok                           # true only if status == "ok" and schema-valid
+string status                     # ok | ambiguous | invalid | error
+string task_json                  # normalised, schema-valid JSON ("" if invalid)
+string clarification              # question for the user when status != ok
+string error

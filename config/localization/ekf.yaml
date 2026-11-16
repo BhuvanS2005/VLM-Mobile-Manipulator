@@ -1,0 +1,26 @@
+# Odometry for AMCL/Nav2 (M12): robot_localization EKF fusing wheel odometry with the IMU.
+# Why: the MecanumDrive odometry (computed from wheel commands) does not see wheel slip; on turns near the
+# table_1 corner its heading drifted +50.8 deg from ground truth while the IMU drifted < 0.8 deg
+# (logs/m12_diag2.txt), and AMCL lost track. The EKF takes forward/sideways speed from the wheels and the
+# turn rate from the IMU gyro (wheel turn rate excluded), and publishes odom -> base_footprint.
+ekf_filter_node:
+  ros__parameters:
+    use_sim_time: true
+    frequency: 50.0
+    sensor_timeout: 0.2
+    two_d_mode: true
+    publish_tf: true
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_footprint
+    world_frame: odom
+    # [x y z  roll pitch yaw  vx vy vz  vroll vpitch vyaw  ax ay az]
+    odom0: /odom
+    odom0_config: [false, false, false,  false, false, false,  true, true, false,  false, false, false,  false, false, false]
+    odom0_queue_size: 10
+    odom0_differential: false
+    imu0: /imu
+    imu0_config: [false, false, false,  false, false, false,  false, false, false,  false, false, true,  false, false, false]
+    imu0_queue_size: 20
+    imu0_differential: false
+    imu0_remove_gravitational_acceleration: true

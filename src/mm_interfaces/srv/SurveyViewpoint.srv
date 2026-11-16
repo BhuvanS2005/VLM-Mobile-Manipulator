@@ -1,0 +1,7 @@
+# Search the room: visit ONE search viewpoint and spin 360 deg. index 0 fixes the order (nearest
+# first from the robot); later indices follow it. Cancel with /navigation/cancel_survey.
+int32 index
+---
+bool success
+int32 count          # number of search viewpoints
+string message

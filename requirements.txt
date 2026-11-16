@@ -1,0 +1,11 @@
+# Python deps. ROS 2 Jazzy provides rclpy, message_filters, tf2_ros. Prefer the apt packages in brackets.
+pyyaml>=6.0          # world layout, configs           (python3-yaml)
+pytest>=7.4          # tests                           (python3-pytest)
+requests>=2.31       # Ollama REST API, tests          (python3-requests)
+jsonschema>=4.10     # task JSON validation            (python3-jsonschema)
+numpy>=1.26          # perception                      (python3-numpy)
+opencv-python>=4.6   # perception                      (python3-opencv)
+fastapi>=0.100       # backend                         (python3-fastapi)
+uvicorn>=0.27        # backend                         (python3-uvicorn)
+websockets>=10       # backend WebSocket + tests       (python3-websockets)
+# Ollama (https://ollama.com) with: ollama pull qwen2.5vl:3b

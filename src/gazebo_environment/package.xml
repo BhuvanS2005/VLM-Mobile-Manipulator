@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>gazebo_environment</name>
+  <version>0.1.0</version>
+  <description>Generates the configurable Gazebo lab world (SDF) from a YAML layout.</description>
+  <maintainer email="megbhu2005@gmail.com">bhuvan_s</maintainer>
+  <license>Apache-2.0</license>
+  <exec_depend>python3-yaml</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>

@@ -1,0 +1,11 @@
+# Place the held object on a perceived surface, release it, retreat, and verify the placement.
+string surface_id
+string object_color               # expected identity of the held object (for verification)
+string object_type
+---
+bool success
+string error_code                 # NONE NO_SURFACE NOT_HOLDING OUT_OF_REACH NO_FREE_SPACE PLAN_FAILED PLACE_UNVERIFIED CANCELED
+string message
+geometry_msgs/Point placed_position   # verified object position (map), from perception
+---
+string phase                      # RESOLVING ABOVE LOWERING RELEASING RETREATING VERIFYING

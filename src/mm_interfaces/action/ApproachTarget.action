@@ -1,0 +1,19 @@
+# Navigate to an approach pose for a perceived target (or directly to a pose).
+string target_kind                  # object | surface | pose | align (strafe object into arm plane)
+string target_id                    # perception track id (object/surface); resolved from live perception
+geometry_msgs/PointStamped target   # used when target_id is empty (kind object/surface)
+geometry_msgs/PoseStamped pose      # used when target_kind == pose
+float32 standoff                    # base-centre to target distance (0 = configured default)
+---
+bool success
+string error_code                   # NONE NO_TARGET NO_APPROACH_POSE NO_ROUTE NAV_FAILED LOCALIZATION_LOST CANCELED
+string message
+geometry_msgs/PoseStamped approach_pose
+geometry_msgs/PoseStamped final_pose
+float32 path_length
+int32 recoveries
+---
+string phase                        # RESOLVING SELECTING_POSE PLANNING NAVIGATING RECOVERING FINAL_APPROACH ALIGNING STOPPED
+float32 distance_remaining
+int32 recoveries
+string localization                 # OK DEGRADED LOST UNKNOWN

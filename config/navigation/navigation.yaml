@@ -1,0 +1,47 @@
+navigation_client:
+  ros__parameters:
+    use_sim_time: true
+    standoff: 0.85               # base centre -> object; arm side-grasp reach band is x 0.6..0.95 m.
+                                 # 0.85 leaves ~0.15 m between the robot front and a surface edge
+                                 # (object 0.15 m inside it): clear of the collision-monitor stop zone (+0.06 m)
+    pre_approach_offset: 0.30    # Nav2 goal this far behind the final pose (outside the slow zone)
+    final_approach_speed: 0.08   # m/s, DriveOnHeading (collision-checked) for the last straight segment
+    final_approach_time_s: 40.0
+    pre_approach_settle_xy: 0.10     # M6: near the pre-approach goal but MPPI not converging on the
+    pre_approach_settle_yaw: 0.6     # heading (stuck 23 deg off near the east wall in T6) -> cancel
+    pre_approach_settle_time_s: 6.0  # and finish the heading with a collision-checked Spin
+    align_tolerance: 0.008       # m, object y in base_footprint for the planar arm
+    align_max_shift: 0.15
+    align_speed: 0.04
+    align_timeout_s: 60.0
+    align_max_obs_age_s: 1.0
+    align_target_x: 0.88         # object distance ahead after alignment: middle of the grasp reach band
+    align_x_tolerance: 0.015
+    candidate_step_deg: 15.0
+    max_plan_tries: 6
+    surface_edge_inset: 0.15     # placement target = edge midpoint moved this far inwards
+    footprint: [0.55, 0.40, 0.55, -0.40, -0.485, -0.40, -0.485, 0.40]
+    max_target_age_s: 1800.0   # M13 survey memory: drive to a remembered object; align + grasp need a fresh view
+    nav_timeout_s: 300.0
+    start_localization_states: [OK]
+    # survey viewpoints [x, y, yaw] * n: where the robot looks around (spins 360 deg) to build the
+    # perception memory. Not object positions.
+    survey_viewpoints: [3.2, -0.2, -1.5708]   # open floor: a 360 spin is collision-free (crate_2 removed in M13)
+    # "Search the room" (M11 Part D, only after the user says yes): visited nearest-first, stopping as
+    # soon as the requested object is verified. West of the cabinets / north-centre (sees table_2) / east.
+    search_viewpoints: [-3.0, 0.3, 0.0,  1.8, 2.6, 0.0,  3.2, -0.2, -1.5708]
+localization_monitor:
+  ros__parameters:
+    use_sim_time: true
+    ok_ratio: 0.6
+    lost_ratio: 0.4
+    lost_hold_s: 2.0
+    max_std_xy: 0.3
+    max_std_yaw: 0.25
+    match_tolerance: 0.15
+obstacle_cloud:
+  ros__parameters:
+    use_sim_time: true
+    robot_box: [-0.50, 0.57, -0.42, 0.42, -0.10, 1.20]
+    depth_pixel_step: 4
+    depth_range: [0.3, 4.0]

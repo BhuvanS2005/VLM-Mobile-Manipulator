@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>clock_throttle</name>
+  <version>0.1.0</version>
+  <description>Republishes the 1 kHz Gazebo /clock at a lower rate (Python nodes cannot afford 1 kHz).</description>
+  <maintainer email="megbhu2005@gmail.com">bhuvan_s</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>rosgraph_msgs</depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

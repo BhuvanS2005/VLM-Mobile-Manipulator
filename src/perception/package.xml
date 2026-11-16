@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>perception</name>
+  <version>0.1.0</version>
+  <description>RGB-D object and surface perception with tracking.</description>
+  <maintainer email="megbhu2005@gmail.com">bhuvan_s</maintainer>
+  <license>Apache-2.0</license>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>mm_interfaces</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>message_filters</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>

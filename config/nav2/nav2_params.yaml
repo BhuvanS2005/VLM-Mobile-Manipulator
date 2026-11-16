@@ -1,0 +1,396 @@
+# Nav2 (Jazzy) for the industrial mobile manipulator (mecanum base, holonomic).
+# Footprint from the real geometry (M3, arm in "observe" pose): x [-0.475, 0.540], y [-0.390, 0.390],
+# height 1.06 m. Polygon below adds 1 cm. Collision checking is enabled in every component.
+
+amcl:
+  ros__parameters:
+    use_sim_time: true
+    robot_model_type: nav2_amcl::OmniMotionModel
+    base_frame_id: base_footprint
+    odom_frame_id: odom
+    global_frame_id: map
+    scan_topic: scan_filtered
+    laser_model_type: likelihood_field
+    laser_max_range: 20.0
+    laser_min_range: 0.1
+    max_beams: 180
+    # M12 attempt 3: the default laser model (sigma_hit 0.2 m, z_rand 0.5) barely penalises a 0.2 m
+    # offset; the simulated LiDAR is low-noise and the map matches the world (100 % at the true pose)
+    sigma_hit: 0.08
+    z_hit: 0.9
+    z_rand: 0.1
+    z_max: 0.05
+    z_short: 0.05
+    min_particles: 500
+    max_particles: 2000
+    # M12: heading comes from the EKF (IMU gyro); wheel translation still slips on turns (AMCL
+    # error up to 0.28 m near table_1) -> more translation / strafe noise, laser updates every 5 cm
+    alpha1: 0.1
+    alpha2: 0.1
+    alpha3: 0.3
+    alpha4: 0.3
+    alpha5: 0.3
+    update_min_d: 0.05
+    update_min_a: 0.10
+    resample_interval: 1
+    transform_tolerance: 0.5
+    tf_broadcast: true
+    set_initial_pose: true          # initial_pose set by the launch file (known start pose)
+    always_reset_initial_pose: false
+
+map_server:
+  ros__parameters:
+    use_sim_time: true
+    yaml_filename: ""               # set by the launch file
+
+bt_navigator:
+  ros__parameters:
+    use_sim_time: true
+    global_frame: map
+    robot_base_frame: base_footprint
+    odom_topic: /odom
+    bt_loop_duration: 10
+    default_server_timeout: 20
+    wait_for_service_timeout: 1000
+    navigators: [navigate_to_pose, navigate_through_poses]
+    navigate_to_pose:
+      plugin: nav2_bt_navigator::NavigateToPoseNavigator
+    navigate_through_poses:
+      plugin: nav2_bt_navigator::NavigateThroughPosesNavigator
+
+controller_server:
+  ros__parameters:
+    use_sim_time: true
+    controller_frequency: 10.0
+    costmap_update_timeout: 0.30
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.001
+    min_theta_velocity_threshold: 0.001
+    failure_tolerance: 0.5
+    progress_checker_plugins: [progress_checker]
+    goal_checker_plugins: [goal_checker]
+    controller_plugins: [FollowPath]
+    progress_checker:
+      plugin: nav2_controller::SimpleProgressChecker
+      required_movement_radius: 0.25
+      movement_time_allowance: 20.0
+    goal_checker:
+      plugin: nav2_controller::SimpleGoalChecker
+      xy_goal_tolerance: 0.08
+      yaw_goal_tolerance: 0.08
+      stateful: true
+    FollowPath:
+      plugin: nav2_mppi_controller::MPPIController
+      motion_model: Omni
+      time_steps: 40
+      model_dt: 0.1
+      batch_size: 1000
+      iteration_count: 1
+      temperature: 0.3
+      gamma: 0.015
+      vx_max: 0.30
+      vx_min: -0.20
+      vy_max: 0.25
+      wz_max: 0.60
+      ax_max: 1.0
+      ax_min: -1.5
+      ay_max: 1.0
+      az_max: 1.5
+      vx_std: 0.2
+      vy_std: 0.2
+      wz_std: 0.4
+      prune_distance: 2.0
+      transform_tolerance: 0.3
+      enforce_path_inversion: false
+      critics: [ConstraintCritic, CostCritic, GoalCritic, GoalAngleCritic, PathAlignCritic,
+                PathFollowCritic, PathAngleCritic, TwirlingCritic]
+      ConstraintCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 4.0
+      GoalCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        threshold_to_consider: 1.2
+      GoalAngleCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 3.0
+        threshold_to_consider: 0.8
+      CostCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 3.81
+        critical_cost: 300.0
+        consider_footprint: true      # full polygon footprint collision checking
+        collision_cost: 1000000.0
+        near_goal_distance: 0.5
+        trajectory_point_step: 2
+      PathAlignCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 14.0
+        max_path_occupancy_ratio: 0.05
+        trajectory_point_step: 4
+        threshold_to_consider: 0.5
+        offset_from_furthest: 20
+        use_path_orientations: false
+      PathFollowCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        offset_from_furthest: 5
+        threshold_to_consider: 1.4
+      PathAngleCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 2.0
+        offset_from_furthest: 4
+        threshold_to_consider: 0.5
+        max_angle_to_furthest: 1.0
+        mode: 0
+      TwirlingCritic:
+        enabled: true
+        twirling_cost_power: 1
+        twirling_cost_weight: 10.0
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      use_sim_time: true
+      update_frequency: 5.0
+      publish_frequency: 2.0
+      global_frame: odom
+      robot_base_frame: base_footprint
+      rolling_window: true
+      width: 5
+      height: 5
+      resolution: 0.05
+      footprint: "[[0.55, 0.40], [0.55, -0.40], [-0.485, -0.40], [-0.485, 0.40]]"
+      footprint_padding: 0.0
+      plugins: [voxel_layer, inflation_layer]
+      voxel_layer:
+        plugin: nav2_costmap_2d::VoxelLayer
+        enabled: true
+        footprint_clearing_enabled: true
+        publish_voxel_map: false
+        origin_z: 0.0
+        z_resolution: 0.1
+        z_voxels: 14
+        max_obstacle_height: 1.35
+        mark_threshold: 0
+        observation_sources: scan depth lidar3d
+        scan:                         # front 2D lidar (z = 0.25 m)
+          topic: /scan_filtered
+          data_type: LaserScan
+          marking: true
+          clearing: true
+          max_obstacle_height: 1.35
+          obstacle_max_range: 8.0
+          raytrace_max_range: 10.0
+          inf_is_valid: false
+        depth:                        # RGB-D camera (self-filtered cloud, optical frame)
+          topic: /obstacles/depth_points
+          data_type: PointCloud2
+          marking: true
+          clearing: true
+          min_obstacle_height: 0.08
+          max_obstacle_height: 1.35
+          obstacle_max_range: 3.5
+          raytrace_max_range: 4.0
+        lidar3d:                      # mast 3D lidar (self-filtered)
+          topic: /obstacles/lidar3d_points
+          data_type: PointCloud2
+          marking: true
+          clearing: true
+          min_obstacle_height: 0.08
+          max_obstacle_height: 1.35
+          obstacle_max_range: 8.0
+          raytrace_max_range: 10.0
+      inflation_layer:
+        plugin: nav2_costmap_2d::InflationLayer
+        cost_scaling_factor: 4.0
+        inflation_radius: 0.70
+      always_send_full_costmap: true
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      use_sim_time: true
+      update_frequency: 2.0
+      publish_frequency: 1.0
+      global_frame: map
+      robot_base_frame: base_footprint
+      resolution: 0.05
+      track_unknown_space: true
+      footprint: "[[0.55, 0.40], [0.55, -0.40], [-0.485, -0.40], [-0.485, 0.40]]"
+      footprint_padding: 0.0
+      plugins: [static_layer, voxel_layer, inflation_layer]
+      static_layer:
+        plugin: nav2_costmap_2d::StaticLayer
+        map_subscribe_transient_local: true
+      voxel_layer:
+        plugin: nav2_costmap_2d::VoxelLayer
+        enabled: true
+        footprint_clearing_enabled: true
+        publish_voxel_map: false
+        origin_z: 0.0
+        z_resolution: 0.1
+        z_voxels: 14
+        max_obstacle_height: 1.35
+        mark_threshold: 0
+        observation_sources: scan depth lidar3d
+        scan:                         # front 2D lidar (z = 0.25 m)
+          topic: /scan_filtered
+          data_type: LaserScan
+          marking: true
+          clearing: true
+          max_obstacle_height: 1.35
+          obstacle_max_range: 8.0
+          raytrace_max_range: 10.0
+          inf_is_valid: false
+        depth:                        # RGB-D camera (self-filtered cloud, optical frame)
+          topic: /obstacles/depth_points
+          data_type: PointCloud2
+          marking: true
+          clearing: true
+          min_obstacle_height: 0.08
+          max_obstacle_height: 1.35
+          obstacle_max_range: 3.5
+          raytrace_max_range: 4.0
+        lidar3d:                      # mast 3D lidar (self-filtered)
+          topic: /obstacles/lidar3d_points
+          data_type: PointCloud2
+          marking: true
+          clearing: true
+          min_obstacle_height: 0.08
+          max_obstacle_height: 1.35
+          obstacle_max_range: 8.0
+          raytrace_max_range: 10.0
+      inflation_layer:
+        plugin: nav2_costmap_2d::InflationLayer
+        cost_scaling_factor: 2.0   # M13: was 4.0 - paths kept only 0.71 m from table_1 (corner radius 0.68):
+        inflation_radius: 1.0      # the robot wedged where it could not turn; prefer routes with room to turn
+      always_send_full_costmap: true
+
+planner_server:
+  ros__parameters:
+    use_sim_time: true
+    expected_planner_frequency: 1.0
+    planner_plugins: [GridBased]
+    GridBased:
+      plugin: nav2_navfn_planner::NavfnPlanner
+      tolerance: 0.0                # no "close enough" goals: the approach pose is exact or fails
+      use_astar: true
+      allow_unknown: true           # needed while mapping; outside the walls is lethal anyway
+
+smoother_server:
+  ros__parameters:
+    use_sim_time: true
+    smoother_plugins: [simple_smoother]
+    simple_smoother:
+      plugin: nav2_smoother::SimpleSmoother
+      tolerance: 1.0e-10
+      max_its: 1000
+      do_refinement: true
+
+behavior_server:
+  ros__parameters:
+    use_sim_time: true
+    local_costmap_topic: local_costmap/costmap_raw
+    global_costmap_topic: global_costmap/costmap_raw
+    local_footprint_topic: local_costmap/published_footprint
+    global_footprint_topic: global_costmap/published_footprint
+    cycle_frequency: 10.0
+    behavior_plugins: [spin, backup, drive_on_heading, wait]
+    spin:
+      plugin: nav2_behaviors::Spin
+    backup:
+      plugin: nav2_behaviors::BackUp
+    drive_on_heading:
+      plugin: nav2_behaviors::DriveOnHeading
+    wait:
+      plugin: nav2_behaviors::Wait
+    local_frame: odom
+    global_frame: map
+    robot_base_frame: base_footprint
+    transform_tolerance: 0.3
+    simulate_ahead_time: 2.0
+    max_rotational_vel: 0.5
+    min_rotational_vel: 0.2
+    rotational_acc_lim: 1.5
+
+waypoint_follower:
+  ros__parameters:
+    use_sim_time: true
+    loop_rate: 20
+    stop_on_failure: false
+    waypoint_task_executor_plugin: wait_at_waypoint
+    wait_at_waypoint:
+      plugin: nav2_waypoint_follower::WaitAtWaypoint
+      enabled: true
+      waypoint_pause_duration: 200
+
+velocity_smoother:
+  ros__parameters:
+    use_sim_time: true
+    smoothing_frequency: 20.0
+    scale_velocities: false
+    feedback: OPEN_LOOP
+    max_velocity: [0.30, 0.25, 0.60]
+    min_velocity: [-0.20, -0.25, -0.60]
+    max_accel: [1.0, 1.0, 1.5]
+    max_decel: [-1.5, -1.5, -2.0]
+    odom_topic: odom
+    odom_duration: 0.1
+    deadband_velocity: [0.0, 0.0, 0.0]
+    velocity_timeout: 1.0
+
+collision_monitor:
+  ros__parameters:
+    use_sim_time: true
+    base_frame_id: base_footprint
+    odom_frame_id: odom
+    cmd_vel_in_topic: cmd_vel_smoothed
+    cmd_vel_out_topic: cmd_vel
+    state_topic: collision_monitor_state
+    transform_tolerance: 0.3
+    source_timeout: 1.0
+    base_shift_correction: true
+    stop_pub_timeout: 2.0
+    polygons: [ApproachZone, SlowZone]
+    # M6: a 'stop' polygon blocked ALL motion once anything was inside it, including backing away ->
+    # deadlocks near furniture (T6). 'approach' limits the velocity so that no collision can happen
+    # within time_before_collision along the CURRENT motion: moving towards an obstacle is still
+    # prevented, moving away is allowed.
+    ApproachZone:                     # footprint + 3 cm
+      type: polygon
+      points: "[[0.57, 0.42], [0.57, -0.42], [-0.505, -0.42], [-0.505, 0.42]]"
+      action_type: approach
+      time_before_collision: 1.2
+      simulation_time_step: 0.1
+      min_points: 4
+      visualize: true
+      polygon_pub_topic: polygon_approach
+      enabled: true
+    SlowZone:                         # footprint + 35 cm: slow to 30 %
+      type: polygon
+      points: "[[0.90, 0.75], [0.90, -0.75], [-0.835, -0.75], [-0.835, 0.75]]"
+      action_type: slowdown
+      min_points: 4
+      slowdown_ratio: 0.3
+      visualize: true
+      polygon_pub_topic: polygon_slowdown
+      enabled: true
+    observation_sources: [scan, depth]
+    scan:
+      type: scan
+      topic: /scan_filtered
+      enabled: true
+    depth:
+      type: pointcloud
+      topic: /obstacles/depth_points
+      min_height: 0.08
+      max_height: 1.35
+      enabled: true

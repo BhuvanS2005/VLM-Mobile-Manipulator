@@ -1,0 +1,46 @@
+# Lab layout -> worlds/lab_world.sdf (generated at launch by gazebo_environment/generate_world).
+# Edit this file to add/remove/move furniture, obstacles and objects. Units: metres, radians.
+# One room: x in [-6, 6], y in [-4, 4]. Two cabinets in the middle (x = 0) form a narrow passage
+# (y in [-0.4, 1.0], 1.4 m wide; robot is 0.76 m wide incl. wheels). The room is open around them.
+# Scope reduction (M11, 2026-11-10): no shelves and no cylinders (objects: bottles + boxes) to cut run
+# time.
+# crate_2 (2.0, -0.9) removed (M13, user request, 2026-11-11): it formed a 1.15 m gap with table_1 where the
+# robot wedged.
+world:
+  name: lab
+  room: {size_x: 12.0, size_y: 8.0, wall_height: 2.0, wall_thickness: 0.10}
+
+robot_start: {x: -4.5, y: -2.0, yaw: 0.0}
+
+colors:
+  red:    [0.80, 0.05, 0.05]
+  blue:   [0.05, 0.15, 0.80]
+  green:  [0.05, 0.60, 0.10]
+  yellow: [0.95, 0.80, 0.10]
+  wood:   [0.55, 0.40, 0.25]
+  grey:   [0.45, 0.47, 0.50]
+  metal:  [0.30, 0.30, 0.32]
+  orange: [0.95, 0.45, 0.05]
+
+walls: []   # interior walls (outer walls are generated from room size)
+
+furniture:
+  - {name: placement_area, type: placement_area, x: 5.2, y: -0.4, yaw: 1.5708}  # east room, by the east wall
+  - {name: table_1, type: table, x: 3.0,  y: -2.6, yaw: 0.0}
+  - {name: table_2, type: table, x: 3.6,  y: 2.4,  yaw: 0.0}
+
+obstacles:
+  # narrow passage: 1.4 m gap between the two cabinets
+  - {name: cabinet_1, type: box, size: [0.6, 1.2, 1.2], x: 0.0, y: -1.0, color: grey}
+  - {name: cabinet_2, type: box, size: [0.6, 1.2, 1.2], x: 0.0, y: 1.6, color: grey}
+  - {name: crate_1, type: box, size: [0.5, 0.5, 0.6], x: -2.6, y: -1.0, color: orange}
+  - {name: cart_1, type: box, size: [0.6, 0.4, 0.8], x: 1.4, y: 0.6, static: false, mass: 15.0,
+     color: orange, moving: true}   # movable obstacle; velocity via gz topic /model/cart_1/cmd_vel
+
+objects:   # dx, dy: offset from surface centre in the furniture frame; robot approaches from +dy side
+  - {name: red_bottle,     type: bottle,   color: red,   surface: table_1, dx: -0.20, dy: 0.15}  # M3: -0.30 left the only approach pose 3 cm from crate_2
+  - {name: blue_bottle,    type: bottle,   color: blue,  surface: table_1, dx: 0.00,  dy: 0.15}
+  - {name: green_bottle,   type: bottle,   color: green, surface: table_1, dx: 0.30,  dy: 0.15}
+  - {name: red_box,        type: box,      color: red,   surface: table_2, dx: -0.30, dy: -0.15}
+  - {name: blue_box,       type: box,      color: blue,  surface: table_2, dx: 0.00,  dy: -0.15}
+  - {name: green_box,      type: box,      color: green, surface: table_2, dx: 0.30,  dy: -0.15}

@@ -1,0 +1,12 @@
+# Grasp a perceived object (must be aligned with the arm plane) and lift it to the carry pose.
+string object_id
+int32 max_retries                 # -1 = configured default (2)
+---
+bool success
+string error_code                 # NONE NO_TARGET STALE_TARGET NOT_ALIGNED OUT_OF_REACH PLAN_FAILED GRASP_FAILED CANCELED
+string message
+float32 grip_width                # measured finger opening after closing (m, per finger)
+int32 attempts
+---
+string phase                      # RESOLVING OPENING PRE_GRASP APPROACH CLOSING VERIFYING LIFTING CARRY RETRY
+int32 attempt

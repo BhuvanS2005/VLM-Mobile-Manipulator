@@ -1,0 +1,12 @@
+# Named arm poses [shoulder, upper, forearm, wrist] (rad), checked against URDF limits before use.
+arm_posture:
+  ros__parameters:
+    use_sim_time: true
+    startup_pose: observe
+    poses: [observe, zero]
+    # observe: arm folded low so it is out of the mast RGB-D camera's view of tables/objects
+    # (M4: the M2 pose [-0.4,-0.25,1.5,1.25] self-collided in MoveIt; [-0.69,0.29,1.75,1.16] was a
+    #  dead end - coplanar links cannot pass each other - see logs/m4_observe_search.txt).
+    observe: [-0.23, -1.16, 0.35, 1.45]   # M4: MoveIt-validated; plannable to/from pre-grasp + carry; camera elev <= -48.8 deg
+    zero: [0.0, 0.0, 0.0, 0.0]
+    move_time_s: 4.0

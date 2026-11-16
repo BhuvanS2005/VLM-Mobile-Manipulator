@@ -1,0 +1,21 @@
+grasp_server:
+  ros__parameters:
+    use_sim_time: true
+    tcp_offset: 0.126              # gripper_base_link z -> centre of the finger pads
+    grasp_height: 0.15             # above the object's bottom (bottle body spans 0..0.20); min(this, 0.6*h)
+    pre_grasp_back: 0.08           # TCP starts this far behind the grasp point (open fingertips clear)
+    lift: 0.10
+    carry_xz: [0.45, 0.66]         # TCP while transporting: inside the footprint, bottle base 0.15 above deck
+    place_clearance: 0.01          # object bottom above the surface when released
+    place_inset: 0.15              # place point this far inside the surface edge (like the objects)
+    gripper_open: 0.04             # per finger (gap 0.124 m)
+    gripper_close: 0.0             # command; fingers stop on the object
+    min_grip: 0.004                # per finger: below this the gripper closed on nothing
+    max_grip: 0.035
+    max_lateral_error: 0.02        # object y in base_footprint (arm plane is y = 0)
+    max_target_age_s: 2.0          # fresh observation required before grasping
+    max_retries: 2
+    linear_speed: 0.03             # m/s for straight TCP segments
+    observe_pose: [-0.23, -1.16, 0.35, 1.45]
+    place_verify_timeout_s: 15.0     # SIM seconds (wall cap = 15 / MIN_RTF 0.4)
+    place_tolerance: 0.06          # verified object vs intended place point (m)

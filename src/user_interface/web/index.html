@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mobile Manipulator Control</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <h1>Mobile Manipulator</h1>
+        <p class="sub">Verified pick-and-place from natural language</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <label class="toggle" title="Speak notifications aloud (browser speech synthesis)">
+        <input type="checkbox" id="speech-toggle" checked>
+        <span>Speech</span>
+      </label>
+      <span id="conn" class="conn conn-off" role="status">Disconnected</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card command" aria-labelledby="cmd-h">
+      <h2 id="cmd-h">Command</h2>
+      <form id="cmd-form" autocomplete="off">
+        <button id="mic-btn" type="button" class="btn mic" aria-pressed="false"
+                title="Speak a command (press to talk)" aria-label="Speak a command">Mic</button>
+        <input id="cmd-input" type="text" maxlength="300"
+               placeholder="e.g. Pick up the red bottle and put it in the placement area" aria-label="Command">
+        <button id="send-btn" type="submit" class="btn primary">Send</button>
+      </form>
+      <div class="voice-row">
+        <span id="listening" class="listening" hidden><span class="pulse"></span>Listening...</span>
+        <span id="transcript" class="transcript" aria-live="polite"></span>
+        <span id="voice-msg" class="voice-msg" role="status" aria-live="polite"></span>
+        <label class="toggle small" title="After a spoken command, ask 'Did you say ...? Say yes to start.' (voice commands are never sent automatically)">
+          <input type="checkbox" id="readback-toggle" checked><span>Read back voice commands</span>
+        </label>
+      </div>
+      <div class="row-actions">
+        <button id="survey-btn" type="button" class="btn">Survey environment</button>
+        <button id="gz-btn" type="button" class="btn" title="Open the Gazebo 3D view on this computer">Open 3D view</button>
+        <button id="cancel-btn" type="button" class="btn danger" disabled>Cancel task</button>
+        <span id="survey-msg" class="muted"></span>
+      </div>
+      <div id="banner" class="banner banner-info" role="status" aria-live="polite">Waiting for command</div>
+      <div id="choices" class="choices" hidden aria-label="Choose one"></div>
+      <div class="progress" aria-label="Task progress">
+        <div id="progress-bar" class="progress-bar" style="width:0%"></div>
+      </div>
+      <div class="progress-label"><span id="state-label">IDLE</span><span id="task-id" class="muted"></span></div>
+    </section>
+
+    <section class="card status" aria-labelledby="status-h">
+      <h2 id="status-h">Status</h2>
+      <ul id="indicators" class="indicators"></ul>
+    </section>
+
+    <section class="card verify" aria-labelledby="verify-h">
+      <h2 id="verify-h">Verification</h2>
+      <div class="avail">
+        <div class="avail-item"><span class="dot" id="obj-dot"></span>
+          <div><div class="label">Object</div><div id="obj-text" class="muted">Not checked</div></div></div>
+        <div class="avail-item"><span class="dot" id="dest-dot"></span>
+          <div><div class="label">Destination</div><div id="dest-text" class="muted">Not checked</div></div></div>
+        <div class="avail-item"><span class="dot" id="final-dot"></span>
+          <div><div class="label">Final placement</div><div id="final-text" class="muted">Not checked</div></div></div>
+      </div>
+    </section>
+
+    <section class="card nav" aria-labelledby="nav-h">
+      <h2 id="nav-h">Navigation &amp; safety</h2>
+      <dl class="kv">
+        <dt>Navigation</dt><dd id="nav-phase">idle</dd>
+        <dt>Distance remaining</dt><dd id="nav-dist">-</dd>
+        <dt>Recoveries</dt><dd id="nav-rec">-</dd>
+        <dt>Obstacles</dt><dd id="cm-state">-</dd>
+        <dt>Localization</dt><dd id="loc-state">-</dd>
+        <dt>Manipulation</dt><dd id="manip-phase">idle</dd>
+      </dl>
+    </section>
+
+    <section class="card camera" aria-labelledby="cam-h">
+      <div class="card-head">
+        <h2 id="cam-h">Camera (what perception sees)</h2>
+        <button id="cam-btn" type="button" class="btn small" aria-pressed="false">Show camera</button>
+      </div>
+      <div class="cam-frame">
+        <img id="cam-img" alt="Annotated robot camera view" hidden>
+        <div id="cam-placeholder" class="cam-placeholder muted">Camera hidden</div>
+      </div>
+      <div id="cam-status" class="muted small-text"></div>
+    </section>
+
+    <section class="card perception" aria-labelledby="perc-h">
+      <h2 id="perc-h">Seen by the robot</h2>
+      <table class="table">
+        <thead><tr><th>Item</th><th>Position (m)</th><th>Obs.</th></tr></thead>
+        <tbody id="perc-body"><tr><td colspan="3" class="muted">Nothing yet</td></tr></tbody>
+      </table>
+    </section>
+
+    <section class="card logs" aria-labelledby="log-h">
+      <h2 id="log-h">Log</h2>
+      <ol id="log" class="log"></ol>
+    </section>
+  </main>
+
+  <div id="toasts" class="toasts" aria-live="assertive"></div>
+  <script src="/static/voice.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+command_parser:
+  ros__parameters:
+    ollama_url: http://localhost:11434
+    model: qwen2.5vl:3b
+    timeout_s: 90.0
+    keep_alive: 30m
+    num_ctx: 2048
+    max_command_length: 300

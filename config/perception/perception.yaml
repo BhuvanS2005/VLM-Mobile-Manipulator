@@ -1,0 +1,57 @@
+# RGB-D object + surface perception (perception/object_perception_node).
+object_perception:
+  ros__parameters:
+    use_sim_time: true
+    image_topic: /depth_camera/image
+    depth_topic: /depth_camera/depth_image
+    info_topic: /depth_camera/camera_info
+    target_frame: map            # positions are published in this frame
+    robot_frame: base_footprint  # points inside the robot box are ignored (own deck/arm/wheels)
+    robot_box: [-0.55, 0.60, -0.45, 0.45, -0.05, 1.30]   # xmin xmax ymin ymax zmin zmax in robot_frame
+    process_rate_hz: 4.0
+    debug_image_rate_hz: 8.0      # display-only stream for the website camera panel (only when subscribed)
+    min_depth: 0.25
+    max_depth: 4.0               # detections beyond this are ignored (depth too coarse for shape)
+    tf_timeout_s: 0.2
+    motion_max_rot: 0.15            # rad/s; faster camera motion -> object positions not used (M5:
+    motion_max_lin: 0.15            # m/s   time skew while driving/spinning gave 3.3 cm position spread)
+
+    # ---- colour segmentation (OpenCV HSV: H 0..180, S/V 0..255) ---- [h_lo, h_hi, s_min, v_min]
+    colors: [red, blue, green]
+    red_ranges:   [0.0, 6.0, 120.0, 50.0, 174.0, 180.0, 120.0, 50.0]   # two ranges (hue wraps)
+    blue_ranges:  [105.0, 128.0, 120.0, 40.0]
+    green_ranges: [50.0, 75.0, 120.0, 40.0]
+    min_blob_px: 40
+    min_valid_depth_fraction: 0.5   # below this the detection is "missing depth" and not localised
+
+    # ---- shape classification (metres) ----
+    bottle_min_height: 0.18
+    neck_width_ratio: 0.65          # top-band width / body width below this -> has a neck
+    box_cyl_height_split: 0.11      # box 0.10 m vs cylinder 0.12 m (weak cue; profile cue dominates)
+    cylinder_radius_range: [0.015, 0.05]
+
+    # ---- tracking ----
+    assoc_distance: 0.15            # m, same colour, nearest track within this distance
+    # no type votes from detections this close to the gripper TCP (fingers cover the object).
+    # M10 run A: right after release the bottle was typed box at 0.082 m and cylinder at 0.164-0.176 m.
+    ignore_type_near_gripper_m: 0.20
+    held_radius_m: 0.12             # same-colour detection this close while holding = the held object
+    history: 20                     # observations kept per track for position statistics
+    absence_timeout_s: 3.0          # track deleted if in view, unoccluded and not detected this long
+    occlusion_margin: 0.15          # m; measured depth closer than expected by more than this = occluded
+
+    # ---- surfaces (destinations) ----
+    surface_z_range: [0.2, 1.0]
+    surface_cell: 0.05              # m grid cell
+    surface_min_area: 0.06          # m^2 observed patch
+    surface_min_width: 0.2          # m, smaller side of the patch
+    surface_max_vertical_fraction: 0.4  # patch cells with points both above and below = wall slice
+    surface_z_tol: 0.012
+    surface_assoc_distance: 0.6
+    surface_absence_timeout_s: 4.0
+    # colour signatures: [h_lo, h_hi, s_min, s_max] on the median HSV of the patch
+    surface_types: [placement_area, table]   # M11: no shelves in the world
+    # measured in sim (M3): placement area H27 S164, table H17 S77, orange crate top H19 S191
+    placement_area_hsv: [23.0, 35.0, 120.0, 255.0]
+    table_hsv: [10.0, 22.0, 50.0, 130.0]
+    shelf_hsv: [0.0, 180.0, 0.0, 40.0]

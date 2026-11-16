@@ -1,0 +1,6 @@
+# Answer a WAITING_FOR_USER question (e.g. which table) for the given task.
+string task_id
+string choice_id
+---
+bool accepted
+string message

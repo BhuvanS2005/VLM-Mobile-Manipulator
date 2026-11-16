@@ -1,0 +1,12 @@
+string task_json
+string scope                      # object | destination | all
+float32 observation_window_s      # wait up to this long for fresh observations (0 = config default)
+---
+bool valid
+bool needs_user
+string object_status              # FOUND | NOT_FOUND | AMBIGUOUS | UNCERTAIN | STALE | NOT_REQUIRED
+string destination_status         # FOUND | NOT_FOUND | AMBIGUOUS | UNSUITABLE | STALE | NOT_REQUIRED
+string object_id
+string destination_id
+string message                    # exact user-facing message
+string details_json

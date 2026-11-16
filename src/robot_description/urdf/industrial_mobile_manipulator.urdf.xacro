@@ -1,0 +1,853 @@
+<?xml version="1.0"?>
+<robot name="industrial_mobile_manipulator" xmlns:xacro="http://www.ros.org/wiki/xacro" xmlns:gz="http://gazebosim.org/schema">
+
+  <!-- [M1] absolute path of the ros2_control controllers YAML, passed by the launch file -->
+  <xacro:arg name="controllers_config" default=""/>
+
+  <!-- ================================================================
+       MOBILE MANIPULATOR - ROBOTNIK-STYLE VISUAL MODEL
+       Black chassis + white badge, tan mecanum wheels, rear sensor mast
+       (PTZ camera + 3D lidar), slim white 6-DOF-style arm with black
+       joint caps and a parallel gripper.
+       Dimensions in metres. Robot faces +X.
+       Arm joints are fixed in a showcase pose (add controllers later).
+       ================================================================ -->
+
+  <!-- ====================== PROPERTIES ====================== -->
+  <xacro:property name="base_length"  value="0.90"/>
+  <xacro:property name="base_width"   value="0.52"/>
+  <xacro:property name="wheel_radius" value="0.17"/>
+  <xacro:property name="wheel_width"  value="0.10"/>
+  <xacro:property name="roller_ring"  value="0.14"/>   <!-- radius of roller centres -->
+  <xacro:property name="wheel_x"      value="0.29"/>
+  <xacro:property name="wheel_y"      value="0.33"/>
+
+  <!-- ====================== MATERIALS ====================== -->
+  <material name="body_black"><color rgba="0.03 0.03 0.035 1"/></material>
+  <material name="graphite"><color rgba="0.10 0.11 0.12 1"/></material>
+  <material name="dark_grey"><color rgba="0.18 0.19 0.21 1"/></material>
+  <material name="silver"><color rgba="0.72 0.74 0.77 1"/></material>
+  <material name="arm_white"><color rgba="0.94 0.95 0.96 1"/></material>
+  <material name="logo_white"><color rgba="0.97 0.97 0.97 1"/></material>
+  <material name="roller_tan"><color rgba="0.82 0.68 0.50 1"/></material>
+  <material name="rubber"><color rgba="0.05 0.05 0.055 1"/></material>
+  <material name="led_orange"><color rgba="1.0 0.45 0.05 1"/></material>
+  <material name="lens_blue"><color rgba="0.05 0.12 0.25 1"/></material>
+
+  <!-- Simple inertial helper -->
+  <xacro:macro name="inertial" params="m z:=0">
+    <inertial>
+      <origin xyz="0 0 ${z}"/>
+      <mass value="${m}"/>
+      <inertia ixx="${0.002*m}" ixy="0" ixz="0" iyy="${0.002*m}" iyz="0" izz="${0.002*m}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- ====================== CHASSIS ====================== -->
+  <link name="base_footprint"/>
+
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0 0 0.05"/>
+      <mass value="25.0"/>
+      <inertia ixx="0.90" ixy="0" ixz="0" iyy="1.60" iyz="0" izz="2.00"/>
+    </inertial>
+
+    <!-- Lower body (black) -->
+    <visual>
+      <origin xyz="0 0 0.02"/>
+      <geometry><box size="${base_length} ${base_width} 0.12"/></geometry>
+      <material name="body_black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.02"/>
+      <geometry><box size="${base_length} ${base_width} 0.12"/></geometry>
+    </collision>
+
+    <!-- Upper housing (graphite) -->
+    <visual>
+      <origin xyz="0 0 0.13"/>
+      <geometry><box size="0.84 0.50 0.10"/></geometry>
+      <material name="graphite"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.13"/>
+      <geometry><box size="0.84 0.50 0.10"/></geometry>
+    </collision>
+
+    <!-- Silver top cover -->
+    <visual>
+      <origin xyz="0 0 0.186"/>
+      <geometry><box size="0.86 0.52 0.012"/></geometry>
+      <material name="silver"/>
+    </visual>
+
+    <!-- White side badges (logo plates) -->
+    <visual>
+      <origin xyz="-0.02 0.2515 0.13"/>
+      <geometry><box size="0.30 0.004 0.05"/></geometry>
+      <material name="logo_white"/>
+    </visual>
+    <visual>
+      <origin xyz="-0.02 -0.2515 0.13"/>
+      <geometry><box size="0.30 0.004 0.05"/></geometry>
+      <material name="logo_white"/>
+    </visual>
+
+    <!-- Silver side trim line -->
+    <visual>
+      <origin xyz="0 0.2625 0.075"/>
+      <geometry><box size="0.80 0.006 0.012"/></geometry>
+      <material name="silver"/>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.2625 0.075"/>
+      <geometry><box size="0.80 0.006 0.012"/></geometry>
+      <material name="silver"/>
+    </visual>
+
+    <!-- Front and rear bumpers -->
+    <visual>
+      <origin xyz="0.462 0 0.02"/>
+      <geometry><box size="0.025 0.50 0.09"/></geometry>
+      <material name="dark_grey"/>
+    </visual>
+    <visual>
+      <origin xyz="-0.462 0 0.02"/>
+      <geometry><box size="0.025 0.50 0.09"/></geometry>
+      <material name="dark_grey"/>
+    </visual>
+
+    <!-- Front status LED strip -->
+    <visual>
+      <origin xyz="0.4225 0 0.135"/>
+      <geometry><box size="0.006 0.30 0.012"/></geometry>
+      <material name="led_orange"/>
+    </visual>
+
+    <!-- Front safety laser scanner -->
+    <visual>
+      <origin xyz="0.50 0 0.08"/>
+      <geometry><cylinder radius="0.04" length="0.045"/></geometry>
+      <material name="body_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0.40 0 0.2425"/>
+      <geometry><cylinder radius="0.032" length="0.010"/></geometry>
+      <material name="silver"/>
+    </visual>
+  </link>
+
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${wheel_radius}"/>
+  </joint>
+
+  <!-- ====================== MECANUM WHEELS ====================== -->
+  <!-- One tilted roller around the rim. k = index (0..9), rs = handedness (+1/-1) -->
+  <xacro:macro name="roller_visual" params="k rs">
+    <visual>
+      <origin xyz="${roller_ring*cos(k*pi/5)} 0 ${roller_ring*sin(k*pi/5)}"
+              rpy="${rs*pi/4} ${-k*pi/5} 0"/>
+      <geometry><cylinder radius="0.03" length="0.08"/></geometry>
+      <material name="roller_tan"/>
+    </visual>
+  </xacro:macro>
+
+  <xacro:macro name="wheel" params="name x y rs">
+    <!-- Bracket tying wheel to the chassis -->
+    <link name="${name}_bracket">
+      <visual>
+        <geometry><box size="0.20 0.04 0.10"/></geometry>
+        <material name="dark_grey"/>
+      </visual>
+    </link>
+    <joint name="${name}_bracket_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${name}_bracket"/>
+      <origin xyz="${x} ${y*0.80} 0"/>
+    </joint>
+
+    <link name="${name}_wheel">
+      <inertial>
+        <mass value="1.8"/>
+        <inertia ixx="0.012" ixy="0" ixz="0" iyy="0.020" iyz="0" izz="0.012"/>
+      </inertial>
+
+      <!-- Hub core -->
+      <visual>
+        <origin rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="0.105" length="0.09"/></geometry>
+        <material name="rubber"/>
+      </visual>
+      <!-- Side plates -->
+      <visual>
+        <origin xyz="0 0.048 0" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="0.118" length="0.012"/></geometry>
+        <material name="dark_grey"/>
+      </visual>
+      <visual>
+        <origin xyz="0 -0.048 0" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="0.118" length="0.012"/></geometry>
+        <material name="dark_grey"/>
+      </visual>
+      <!-- Centre caps -->
+      <visual>
+        <origin xyz="0 0.056 0" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="0.04" length="0.008"/></geometry>
+        <material name="silver"/>
+      </visual>
+      <visual>
+        <origin xyz="0 -0.056 0" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="0.04" length="0.008"/></geometry>
+        <material name="silver"/>
+      </visual>
+
+      <!-- 10 tan rollers -->
+      <xacro:roller_visual k="0" rs="${rs}"/>
+      <xacro:roller_visual k="1" rs="${rs}"/>
+      <xacro:roller_visual k="2" rs="${rs}"/>
+      <xacro:roller_visual k="3" rs="${rs}"/>
+      <xacro:roller_visual k="4" rs="${rs}"/>
+      <xacro:roller_visual k="5" rs="${rs}"/>
+      <xacro:roller_visual k="6" rs="${rs}"/>
+      <xacro:roller_visual k="7" rs="${rs}"/>
+      <xacro:roller_visual k="8" rs="${rs}"/>
+      <xacro:roller_visual k="9" rs="${rs}"/>
+
+      <collision>
+        <origin rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+      </collision>
+    </link>
+
+    <!-- MECANUM ANISOTROPIC FRICTION -->
+    <gazebo reference="${name}_wheel">
+      <collision>
+        <surface>
+          <friction>
+            <ode>
+              <mu>1.5</mu>
+              <mu2>0.0</mu2>
+              <!-- [M1] fdir1 expressed in the chassis frame (base_link is lumped into base_footprint in SDF);
+                   a wheel-local fdir1 rotates with the wheel and breaks mecanum strafing. Same directions as before. -->
+              <fdir1 gz:expressed_in="base_footprint">0.70710678 ${-0.70710678*rs} 0</fdir1>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+    </gazebo>
+
+    <joint name="${name}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}_wheel"/>
+      <origin xyz="${x} ${y} 0"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="0.2" friction="0.05"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:wheel name="front_left"  x="${wheel_x}"  y="${wheel_y}"  rs="1"/>
+  <xacro:wheel name="front_right" x="${wheel_x}"  y="${-wheel_y}" rs="-1"/>
+  <xacro:wheel name="rear_left"   x="${-wheel_x}" y="${wheel_y}"  rs="-1"/>
+  <xacro:wheel name="rear_right"  x="${-wheel_x}" y="${-wheel_y}" rs="1"/>
+
+  <!-- ====================== REAR SENSOR MAST ====================== -->
+  <link name="mast_link">
+    <xacro:inertial m="1.5" z="0.25"/>
+
+    <!-- Mounting plate -->
+    <visual>
+      <origin xyz="0 0 0.008"/>
+      <geometry><box size="0.12 0.34 0.016"/></geometry>
+      <material name="dark_grey"/>
+    </visual>
+
+    <!-- Pole 1 (left) with PTZ camera sphere -->
+    <visual>
+      <origin xyz="0 0.13 0.30"/>
+      <geometry><cylinder radius="0.012" length="0.60"/></geometry>
+      <material name="body_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0.13 0.645"/>
+      <geometry><sphere radius="0.05"/></geometry>
+      <material name="body_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0.13 0.60"/>
+      <geometry><cylinder radius="0.030" length="0.02"/></geometry>
+      <material name="dark_grey"/>
+    </visual>
+    <visual>
+      <origin xyz="0.042 0.13 0.645" rpy="0 ${pi/2} 0"/>
+      <geometry><cylinder radius="0.018" length="0.02"/></geometry>
+      <material name="lens_blue"/>
+    </visual>
+
+    <!-- Pole 2 (right) with 3D lidar puck -->
+    <visual>
+      <origin xyz="0 -0.13 0.25"/>
+      <geometry><cylinder radius="0.012" length="0.50"/></geometry>
+      <material name="body_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.13 0.535"/>
+      <geometry><cylinder radius="0.05" length="0.07"/></geometry>
+      <material name="body_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.13 0.54"/>
+      <geometry><cylinder radius="0.052" length="0.012"/></geometry>
+      <material name="silver"/>
+    </visual>
+
+    <!-- Cross bar + small camera -->
+    <visual>
+      <origin xyz="0 0 0.32"/>
+      <geometry><box size="0.025 0.28 0.025"/></geometry>
+      <material name="graphite"/>
+    </visual>
+    <visual>
+      <origin xyz="0.035 0 0.32"/>
+      <geometry><box size="0.05 0.09 0.04"/></geometry>
+      <material name="body_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0.062 0 0.32" rpy="0 ${pi/2} 0"/>
+      <geometry><cylinder radius="0.014" length="0.006"/></geometry>
+      <material name="lens_blue"/>
+    </visual>
+
+    <collision>
+      <origin xyz="0 0 0.30"/>
+      <geometry><box size="0.10 0.30 0.60"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="mast_mount_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="mast_link"/>
+    <origin xyz="-0.34 0 0.192"/>
+  </joint>
+
+  <!-- ====================== WHITE ARM ====================== -->
+  <!-- Base -->
+  <link name="arm_base_link">
+    <xacro:inertial m="1.0" z="0.05"/>
+    <visual>
+      <origin xyz="0 0 0.006"/>
+      <geometry><cylinder radius="0.075" length="0.012"/></geometry>
+      <material name="dark_grey"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.057"/>
+      <geometry><cylinder radius="0.055" length="0.090"/></geometry>
+      <material name="arm_white"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.108"/>
+      <geometry><cylinder radius="0.057" length="0.012"/></geometry>
+      <material name="body_black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.057"/>
+      <geometry><cylinder radius="0.055" length="0.090"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="arm_base_mount_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="arm_base_link"/>
+    <origin xyz="0.10 0 0.192"/>
+  </joint>
+
+  <!-- Shoulder housing -->
+  <link name="arm_shoulder_link">
+    <xacro:inertial m="1.0" z="0.06"/>
+    <visual>
+      <origin xyz="0 0 0.03"/>
+      <geometry><cylinder radius="0.050" length="0.06"/></geometry>
+      <material name="arm_white"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.085" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="0.050" length="0.10"/></geometry>
+      <material name="arm_white"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0.054 0.085" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="0.042" length="0.008"/></geometry>
+      <material name="body_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.054 0.085" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="0.042" length="0.008"/></geometry>
+      <material name="body_black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.07"/>
+      <geometry><cylinder radius="0.05" length="0.14"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="arm_shoulder_joint" type="revolute">
+    <parent link="arm_base_link"/>
+    <child link="arm_shoulder_link"/>
+    <origin xyz="0 0 0.114"/>
+  
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.2" upper="1.2" effort="40" velocity="1.0"/>
+    <dynamics damping="2.0" friction="0.2"/>
+  </joint>
+
+  <!-- Upper arm (leans slightly backwards) -->
+  <link name="arm_upper_link">
+    <xacro:inertial m="1.2" z="0.17"/>
+    <visual>
+      <origin xyz="0 0 0.17"/>
+      <geometry><cylinder radius="0.040" length="0.34"/></geometry>
+      <material name="arm_white"/>
+    </visual>
+    <!-- Elbow joint housing -->
+    <visual>
+      <origin xyz="0 0 0.34" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="0.046" length="0.10"/></geometry>
+      <material name="arm_white"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0.054 0.34" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="0.038" length="0.008"/></geometry>
+      <material name="body_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.054 0.34" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="0.038" length="0.008"/></geometry>
+      <material name="body_black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.17"/>
+      <geometry><cylinder radius="0.04" length="0.34"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="arm_upper_joint" type="revolute">
+    <parent link="arm_shoulder_link"/>
+    <child link="arm_upper_link"/>
+    <origin xyz="0 0 0.085" rpy="0 -0.35 0"/>
+  
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.5" upper="1.5" effort="30" velocity="1.0"/>
+    <dynamics damping="2.0" friction="0.2"/>
+  </joint>
+
+  <!-- Forearm (reaches forward, slightly raised) -->
+  <link name="arm_forearm_link">
+    <xacro:inertial m="0.9" z="0.13"/>
+    <visual>
+      <origin xyz="0 0 0.135"/>
+      <geometry><cylinder radius="0.034" length="0.27"/></geometry>
+      <material name="arm_white"/>
+    </visual>
+    <!-- Wrist joint housing -->
+    <visual>
+      <origin xyz="0 0 0.27" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="0.040" length="0.09"/></geometry>
+      <material name="arm_white"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0.049 0.27" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="0.032" length="0.008"/></geometry>
+      <material name="body_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.049 0.27" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="0.032" length="0.008"/></geometry>
+      <material name="body_black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.135"/>
+      <geometry><cylinder radius="0.034" length="0.27"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="arm_forearm_joint" type="revolute">
+    <parent link="arm_upper_link"/>
+    <child link="arm_forearm_link"/>
+    <origin xyz="0 0 0.34" rpy="0 1.65 0"/>
+  
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.8" upper="1.8" effort="25" velocity="1.0"/>
+    <dynamics damping="2.0" friction="0.2"/>
+  </joint>
+
+  <!-- Wrist -->
+  <link name="arm_wrist_link">
+    <xacro:inertial m="0.4" z="0.04"/>
+    <visual>
+      <origin xyz="0 0 0.04"/>
+      <geometry><cylinder radius="0.032" length="0.08"/></geometry>
+      <material name="arm_white"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.082"/>
+      <geometry><cylinder radius="0.034" length="0.010"/></geometry>
+      <material name="body_black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.04"/>
+      <geometry><cylinder radius="0.032" length="0.08"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="arm_wrist_joint" type="revolute">
+    <parent link="arm_forearm_link"/>
+    <child link="arm_wrist_link"/>
+    <origin xyz="0 0 0.27" rpy="0 0.60 0"/>
+  
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.5" upper="1.5" effort="15" velocity="1.0"/>
+    <dynamics damping="2.0" friction="0.2"/>
+  </joint>
+
+  <!-- Gripper (tool z points along the fingers) -->
+  <link name="gripper_base_link">
+    <xacro:inertial m="0.3" z="0.03"/>
+    <visual>
+      <origin xyz="0 0 0.03"/>
+      <geometry><box size="0.055 0.085 0.06"/></geometry>
+      <material name="body_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.062"/>
+      <geometry><box size="0.040 0.070 0.006"/></geometry>
+      <material name="silver"/>
+    </visual>
+    <!-- Wrist camera body -->
+    <visual>
+      <origin xyz="0.040 0 0.045"/>
+      <geometry><box size="0.022 0.045 0.03"/></geometry>
+      <material name="dark_grey"/>
+    </visual>
+    <visual>
+      <origin xyz="0.040 0 0.062"/>
+      <geometry><cylinder radius="0.008" length="0.004"/></geometry>
+      <material name="lens_blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.03"/>
+      <geometry><box size="0.055 0.085 0.06"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="gripper_mount_joint" type="fixed">
+    <parent link="arm_wrist_link"/>
+    <child link="gripper_base_link"/>
+    <origin xyz="0 0 0.087"/>
+  </joint>
+
+  <xacro:macro name="finger" params="name y s">
+    <link name="${name}">
+      <xacro:inertial m="0.05" z="0.04"/>
+      <visual>
+        <origin xyz="0 0 0.04"/>
+        <geometry><box size="0.022 0.012 0.08"/></geometry>
+        <material name="body_black"/>
+      </visual>
+      <visual>
+        <origin xyz="0 ${-s*0.0065} 0.06"/>
+        <geometry><box size="0.018 0.003 0.04"/></geometry>
+        <material name="silver"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0.04"/>
+        <geometry><box size="0.022 0.012 0.08"/></geometry>
+      </collision>
+    </link>
+    <joint name="${name}_joint" type="prismatic">
+      <parent link="gripper_base_link"/>
+      <child link="${name}"/>
+      <origin xyz="0 ${y} 0.066"/>
+      <axis xyz="0 ${s} 0"/>
+      <limit lower="0.0" upper="0.05" effort="10" velocity="0.05"/>
+      <dynamics damping="1.0" friction="0.1"/>
+    </joint>
+  
+    <!-- GRIPPER_HIGH_FRICTION_V1 -->
+    <gazebo reference="${name}">
+      <collision>
+        <surface>
+          <friction><ode><mu>4.0</mu><mu2>4.0</mu2></ode></friction>
+        </surface>
+      </collision>
+    </gazebo>
+</xacro:macro>
+
+  <xacro:finger name="gripper_left_finger"  y="0.028" s="1"/>
+  <xacro:finger name="gripper_right_finger" y="-0.028" s="-1"/>
+
+  <!-- ================================================================
+       SENSORS  (Gazebo Sim / gz-sensors)
+       All sensor frames use the X-forward convention.
+       Required world plugins: gz-sim-sensors-system (render_engine ogre2)
+       and gz-sim-imu-system.
+       ================================================================ -->
+
+  <!-- Generic empty sensor frame -->
+  <xacro:macro name="sensor_frame" params="name parent x y z r:=0 p:=0 yaw:=0">
+    <link name="${name}"/>
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}"/>
+      <origin xyz="${x} ${y} ${z}" rpy="${r} ${p} ${yaw}"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:sensor_frame name="imu_link"          parent="base_link"          x="0"     y="0"     z="0.05"/>
+  <xacro:sensor_frame name="front_laser_link" parent="base_link" x="0.50" y="0" z="0.08"/>
+  <xacro:sensor_frame name="lidar_3d_link"     parent="mast_link"          x="0"     y="-0.13" z="0.535"/>
+  <xacro:sensor_frame name="ptz_camera_link"   parent="mast_link"          x="0.05"  y="0.13"  z="0.645" p="0.58"/>
+  <xacro:sensor_frame name="depth_camera_link" parent="ptz_camera_link" x="0" y="0" z="0" r="0" p="0" yaw="0"/>
+  <xacro:sensor_frame name="wrist_camera_link" parent="gripper_base_link"  x="0.040" y="0"     z="0.065" p="${-pi/2}"/>
+
+  <!-- [M1] optical frames (REP-103/104) so images + camera_info can be projected to 3D -->
+  <xacro:sensor_frame name="ptz_camera_optical_frame"   parent="ptz_camera_link"   x="0" y="0" z="0" r="${-pi/2}" yaw="${-pi/2}"/>
+  <xacro:sensor_frame name="depth_camera_optical_frame" parent="depth_camera_link" x="0" y="0" z="0" r="${-pi/2}" yaw="${-pi/2}"/>
+  <xacro:sensor_frame name="wrist_camera_optical_frame" parent="wrist_camera_link" x="0" y="0" z="0" r="${-pi/2}" yaw="${-pi/2}"/>
+
+  <!-- IMU -->
+  <gazebo reference="imu_link">
+    <sensor name="imu_sensor" type="imu">
+      <always_on>true</always_on>
+      <update_rate>100</update_rate>
+      <topic>imu</topic>
+      <gz_frame_id>imu_link</gz_frame_id>
+      <imu>
+        <angular_velocity>
+          <x><noise type="gaussian"><mean>0</mean><stddev>0.0002</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0</mean><stddev>0.0002</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0</mean><stddev>0.0002</stddev></noise></z>
+        </angular_velocity>
+        <linear_acceleration>
+          <x><noise type="gaussian"><mean>0</mean><stddev>0.01</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0</mean><stddev>0.01</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0</mean><stddev>0.01</stddev></noise></z>
+        </linear_acceleration>
+      </imu>
+    </sensor>
+  </gazebo>
+
+  <!-- Front 2D safety laser scanner (270 deg) -->
+  <gazebo reference="front_laser_link">
+    <sensor name="front_laser" type="gpu_lidar">
+      <always_on>true</always_on>
+      <visualize>false</visualize>
+      <update_rate>20</update_rate>
+      <topic>scan</topic>
+      <gz_frame_id>front_laser_link</gz_frame_id>
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>540</samples>
+            <resolution>1</resolution>
+            <min_angle>-1.7453</min_angle>
+            <max_angle>1.7453</max_angle>
+          </horizontal>
+          <vertical>
+            <samples>1</samples>
+            <resolution>1</resolution>
+            <min_angle>0</min_angle>
+            <max_angle>0</max_angle>
+          </vertical>
+        </scan>
+        <range><min>0.05</min><max>25.0</max><resolution>0.01</resolution></range>
+        <noise><type>gaussian</type><mean>0.0</mean><stddev>0.01</stddev></noise>
+      </lidar>
+    </sensor>
+  </gazebo>
+
+  <!-- 3D lidar on the mast (16 beams, 360 deg) -->
+  <gazebo reference="lidar_3d_link">
+    <sensor name="lidar_3d" type="gpu_lidar">
+      <always_on>true</always_on>
+      <visualize>false</visualize>
+      <update_rate>10</update_rate>
+      <topic>lidar_3d</topic>
+      <gz_frame_id>lidar_3d_link</gz_frame_id>
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>900</samples>
+            <resolution>1</resolution>
+            <min_angle>-3.14159</min_angle>
+            <max_angle>3.14159</max_angle>
+          </horizontal>
+          <vertical>
+            <samples>16</samples>
+            <resolution>1</resolution>
+            <min_angle>-0.2618</min_angle>
+            <max_angle>0.2618</max_angle>
+          </vertical>
+        </scan>
+        <range><min>0.3</min><max>50.0</max><resolution>0.01</resolution></range>
+        <noise><type>gaussian</type><mean>0.0</mean><stddev>0.015</stddev></noise>
+      </lidar>
+    </sensor>
+  </gazebo>
+
+  <!-- PTZ camera (sphere on mast) -->
+  <gazebo reference="ptz_camera_link">
+    <sensor name="ptz_camera" type="camera">
+      <always_on>true</always_on>
+      <update_rate>30</update_rate>
+      <topic>ptz_camera/image_raw</topic>
+      <gz_frame_id>ptz_camera_optical_frame</gz_frame_id>
+      <camera>
+        <horizontal_fov>1.047</horizontal_fov>
+        <image><width>1280</width><height>720</height><format>R8G8B8</format></image>
+        <clip><near>0.05</near><far>100</far></clip>
+        <noise><type>gaussian</type><mean>0.0</mean><stddev>0.007</stddev></noise>
+      </camera>
+    </sensor>
+  </gazebo>
+
+  <!-- RGB-D (depth) camera on the mast crossbar -->
+  <gazebo reference="depth_camera_link">
+    <sensor name="depth_camera" type="rgbd_camera">
+      <always_on>true</always_on>
+      <update_rate>15</update_rate>
+      <topic>depth_camera</topic>
+      <gz_frame_id>depth_camera_optical_frame</gz_frame_id>
+      <camera>
+        <horizontal_fov>1.2</horizontal_fov>
+        <image><width>640</width><height>480</height></image>
+        <clip><near>0.2</near><far>10.0</far></clip>
+        <depth_camera><clip><near>0.2</near><far>10.0</far></clip></depth_camera>
+      </camera>
+    </sensor>
+  </gazebo>
+
+  <!-- Wrist camera (looks along the gripper fingers) -->
+  <gazebo reference="wrist_camera_link">
+    <sensor name="wrist_camera" type="camera">
+      <always_on>true</always_on>
+      <update_rate>30</update_rate>
+      <topic>wrist_camera/image_raw</topic>
+      <gz_frame_id>wrist_camera_optical_frame</gz_frame_id>
+      <camera>
+        <horizontal_fov>1.3</horizontal_fov>
+        <image><width>640</width><height>480</height><format>R8G8B8</format></image>
+        <clip><near>0.03</near><far>5</far></clip>
+      </camera>
+    </sensor>
+  </gazebo>
+
+
+  <!-- GAZEBO MECANUM DRIVE PLUGIN -->
+  <gazebo>
+    <plugin filename="gz-sim-mecanum-drive-system"
+            name="gz::sim::systems::MecanumDrive">
+
+      <front_left_joint>front_left_wheel_joint</front_left_joint>
+      <front_right_joint>front_right_wheel_joint</front_right_joint>
+      <back_left_joint>rear_left_wheel_joint</back_left_joint>
+      <back_right_joint>rear_right_wheel_joint</back_right_joint>
+
+      <!-- [M1] yaw-kinematics calibration: geometric values are wheelbase 0.58 / separation 0.66
+           (wheel joints unchanged). Measured in Gazebo: commanded 1.60 rad turned the robot 1.749 rad
+           (ground truth) while odom reported 1.609 -> effective (lx+ly) = 0.62/1.087 = 0.570.
+           Both scaled by 0.919; forward/strafe kinematics do not depend on these values. -->
+      <wheelbase>0.533</wheelbase>
+      <wheel_separation>0.607</wheel_separation>
+      <wheel_radius>0.17</wheel_radius>
+
+      <odom_publish_frequency>30</odom_publish_frequency>
+      <topic>/cmd_vel</topic>
+      <odom_topic>/odom</odom_topic>
+      <tf_topic>/model/industrial_mobile_manipulator/tf</tf_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_footprint</child_frame_id>
+
+      <max_linear_velocity>0.30</max_linear_velocity>
+      <min_linear_velocity>-0.30</min_linear_velocity>
+      <max_angular_velocity>0.70</max_angular_velocity>
+      <min_angular_velocity>-0.70</min_angular_velocity>
+    </plugin>
+  </gazebo>
+
+
+  <!-- ARM JOINT POSITION CONTROLLERS -->
+
+    <ros2_control name="GazeboSimSystem" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+
+    <joint name="arm_shoulder_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="arm_upper_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="arm_forearm_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="arm_wrist_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="gripper_left_finger_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="gripper_right_finger_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="front_left_wheel_joint">
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="front_right_wheel_joint">
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="rear_left_wheel_joint">
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="rear_right_wheel_joint">
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    
+  </ros2_control>
+
+  <gazebo>
+    <plugin
+      filename="libgz_ros2_control-system.so"
+      name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(arg controllers_config)</parameters>
+    </plugin>
+  </gazebo>
+
+</robot>

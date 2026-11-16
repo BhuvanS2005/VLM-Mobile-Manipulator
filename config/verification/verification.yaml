@@ -1,0 +1,25 @@
+# Task consistency verification thresholds (task_verification/task_verifier).
+task_verifier:
+  ros__parameters:
+    use_sim_time: true
+    observation_window_s: 3.0        # sim seconds to collect fresh observations before a negative decision
+    perception_timeout_s: 2.0        # no /perception/objects for this long -> perception unavailable
+    object:
+      min_observations: 5            # repeated observations required
+      min_type_confidence: 0.7       # fraction of observations agreeing on the type
+      min_color_confidence: 0.6
+      max_position_std: 0.06         # m, consistency across observations. M6: 0.03 rejected a real, static
+                                     # bottle seen from several robot poses (AMCL spread 3.3-4.2 cm measured);
+                                     # objects of the same colour are >= 0.2 m apart; grasp re-measures fresh
+      max_age_s: 120.0               # older than this: not "seen now"; a grasp always needs a fresh view
+      memory_max_age_s: 1800.0       # survey memory (M13, user: survey once): an object seen this recently
+                                     # with all other checks passing is REMEMBERED -> the robot goes there and
+                                     # must re-confirm it with fresh observations before grasping
+      competitor_max_age_s: 120.0    # uncertain same-colour tracks this recent block an identity decision
+    destination:
+      types: [placement_area, table]   # destination types perception can observe
+      min_observations: 3
+      max_age_s: 1800.0              # static furniture (M13: survey once); placement is verified fresh
+      min_area: 0.15                 # m^2 observed
+      height_range: [0.25, 0.80]     # m, reachable placement heights for the arm
+      min_free_radius: 0.06          # m, free spot needed to place an object
